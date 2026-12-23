@@ -4,11 +4,27 @@
  // 첫 화면: 문구만 보이다가 내리면 서서히 사라지고 그 자리에 홈페이지가 떠오른다. 움직임 줄이기를 켠 기기에서는 그냥 넘어간다
  const I=document.querySelector('.intro'),G=I&&I.parentNode,F=I&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
  if(F){G.classList.add('fade');if(location.hash==='#home')document.getElementById('home').scrollIntoView({behavior:'instant'})}
+ const c=n=>Math.min(1,Math.max(0,n)),ease=n=>n*n*(3-2*n);
+ let now=-1,run=0,last=0;
+ // 화면은 스크롤을 곧바로 따라가지 않고 조금 늦게 따라간다. 휠이 뚝뚝 움직여도 이어져 보인다
+ const draw=p=>{
+  H.classList.toggle('wait',p<.8);I.style.display=p<1?'':'none';
+  I.style.backgroundColor=`rgba(255,255,255,${1-ease(c((p-.34)/.66))})`;
+  for(const e of I.children)e.style.opacity=1-ease(c(p/.42));
+  I.firstElementChild.style.transform=`translateY(${-28*ease(c(p/.42))}px)`;
+ };
+ const far=()=>c(scrollY/(G.offsetHeight-G.querySelector('.hero').offsetHeight));
+ const step=t=>{
+  const to=far(),d=Math.min(50,t-last);last=t;
+  now+=(to-now)*(1-Math.exp(-d/90));if(Math.abs(to-now)<.002)now=to;
+  draw(now);run=now===to?0:requestAnimationFrame(step);
+ };
  const top=()=>{
-  const h=!I?0:F?G.offsetHeight-G.querySelector('.hero').offsetHeight:I.offsetHeight,y=scrollY,c=n=>Math.min(1,Math.max(0,n));
-  H.classList.toggle('on',y>h+40);H.classList.toggle('wait',y<(F?h*.75:h-90));
-  if(F){const p=c(y/h);I.style.display=p<1?'':'none';I.style.backgroundColor=`rgba(255,255,255,${1-c((p-.4)/.55)})`;
-   for(const e of I.children)e.style.opacity=1-c(p/.42);I.firstElementChild.style.transform=`translateY(${-36*p}px)`}
+  const h=!I?0:F?G.offsetHeight-G.querySelector('.hero').offsetHeight:I.offsetHeight;
+  H.classList.toggle('on',scrollY>h+40);
+  if(!F)H.classList.toggle('wait',scrollY<h-90);
+  else if(now<0)draw(now=far());
+  else if(!run){last=performance.now();run=requestAnimationFrame(step)}
  };
  addEventListener('scroll',top,{passive:true});addEventListener('resize',top);top();
  const io=new IntersectionObserver(es=>{es.forEach(e=>seen[e.isIntersecting?'add':'delete'](e.target));bar.classList.toggle('on',!seen.size)});
