@@ -36,3 +36,14 @@
 
 // 보고서 예시 틀의 높이를 내용에 맞춘다
 addEventListener('message',e=>{const h=e.data&&e.data.rep;if(typeof h==='number')document.querySelectorAll('iframe.rp').forEach(f=>{if(f.contentWindow===e.source)f.style.height=Math.min(h,6000)+'px'})});
+
+// 탭 첫 화면의 배경 영상. 휴대폰, 데이터 절약, 움직임 줄이기를 켠 기기에서는 사진만 보인다
+{
+ const s=document.querySelector('.sub[data-mv]'),n=navigator.connection;
+ if(s&&matchMedia('(min-width:701px) and (prefers-reduced-motion:no-preference)').matches&&!(n&&n.saveData)){
+  const w=document.createElement('div'),v=document.createElement('video');
+  w.className='mv';w.setAttribute('aria-hidden','true');v.muted=v.loop=v.playsInline=true;v.src=s.dataset.mv;
+  v.addEventListener('playing',()=>w.classList.add('on'),{once:true});w.append(v);s.prepend(w);
+  new IntersectionObserver(e=>e[0].isIntersecting?v.play().catch(()=>{}):v.pause()).observe(s);
+ }
+}
